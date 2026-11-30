@@ -21,13 +21,23 @@ input,select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--b
 .badge.ok{background:var(--ok);color:#fff}
 .win{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}
 .big{font-size:1.6rem;font-weight:700;color:var(--pri)}
+.top{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--pri);border-radius:12px;padding:20px 20px 16px;margin:4px 0 8px}
+.cond{font-size:1.7rem;font-weight:800;line-height:1.15;color:var(--pri);letter-spacing:-.01em}
+.top h1{font-size:1.1rem;font-weight:600;margin:8px 0 6px}
+.top p{margin:0}
+footer{max-width:760px;margin:0 auto;padding:0 16px 24px;text-align:right;color:var(--mut);font-size:.85rem}
+footer b{color:var(--tx);font-weight:600}
+@media(max-width:480px){.cond{font-size:1.4rem}}
 #adm{display:none}#err{color:#c0392b}
 </style>
 </head>
 <body>
 <main>
-<h1>🏍️ Sorteio de Vagas de Moto</h1>
-<p class="mut">Resultados oficiais, iguais para todos os moradores.</p>
+<header class="top">
+  <div class="cond">🏍️ Cond. Village São José</div>
+  <h1>Site para Sorteio das Vagas de Motocicleta</h1>
+  <p class="mut">Resultados oficiais, iguais para todos os moradores.</p>
+</header>
 
 <h2>Próximo sorteio</h2>
 <div id="prox"><div class="card mut">Carregando…</div></div>
@@ -56,6 +66,7 @@ input,select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--b
   <div id="gerir"></div>
 </div>
 </main>
+<footer>Desenvolvido por: <b>Gabriel Barcellos</b></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
