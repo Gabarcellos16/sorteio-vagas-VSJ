@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sorteio de Vagas de Moto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--tx:#1d2330;--mut:#667085;--pri:#1f6feb;--ok:#12805c;--bd:#e2e5ea}
 @media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--tx:#eceff4;--mut:#98a2b3;--pri:#5b9bff;--ok:#3ecf9b;--bd:#2c3340}}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
 main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.1rem;margin:28px 0 10px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
@@ -21,20 +23,22 @@ input,select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--b
 .badge.ok{background:var(--ok);color:#fff}
 .win{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}
 .big{font-size:1.6rem;font-weight:700;color:var(--pri)}
-.top{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--pri);border-radius:12px;padding:20px 20px 16px;margin:4px 0 8px}
-.cond{font-size:1.7rem;font-weight:800;line-height:1.15;color:var(--pri);letter-spacing:-.01em}
-.top h1{font-size:1.1rem;font-weight:600;margin:8px 0 6px}
+.top{background:var(--card);border:1px solid var(--bd);border-top:5px solid var(--pri);border-radius:12px;padding:26px 20px 22px;margin:4px 0 8px;text-align:center}
+.cond{font-family:Sora,Inter,system-ui,sans-serif;font-size:1.9rem;font-weight:800;line-height:1.15;color:var(--pri);letter-spacing:-.02em}
+.top h1{font-family:Sora,Inter,system-ui,sans-serif;font-size:1.05rem;font-weight:500;margin:10px 0 8px}
 .top p{margin:0}
+.logo{display:block;margin:0 auto 12px;height:84px;width:auto;background:#fff;padding:8px 12px;border-radius:12px;border:1px solid var(--bd)}
 footer{max-width:760px;margin:0 auto;padding:0 16px 24px;text-align:right;color:var(--mut);font-size:.85rem}
 footer b{color:var(--tx);font-weight:600}
-@media(max-width:480px){.cond{font-size:1.4rem}}
+@media(max-width:480px){.cond{font-size:1.5rem}}
 #adm{display:none}#err{color:#c0392b}
 </style>
 </head>
 <body>
 <main>
 <header class="top">
-  <div class="cond">🏍️ Cond. Village São José</div>
+  <img class="logo" alt="Logo do Cond. Village São José" src="data:image/png;base64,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">
+  <div class="cond">Cond. Village São José</div>
   <h1>Site para Sorteio das Vagas de Motocicleta</h1>
   <p class="mut">Resultados oficiais, iguais para todos os moradores.</p>
 </header>
