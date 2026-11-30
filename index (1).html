@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteio de Vagas de Moto</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1d2330;--mut:#667085;--pri:#1f6feb;--ok:#12805c;--bd:#e2e5ea}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--tx:#eceff4;--mut:#98a2b3;--pri:#5b9bff;--ok:#3ecf9b;--bd:#2c3340}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.1rem;margin:28px 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:.9rem}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--pri);color:#fff;border-color:var(--pri)}button.d{color:#c0392b}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;background:var(--bd)}
+.badge.ok{background:var(--ok);color:#fff}
+.win{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}
+.big{font-size:1.6rem;font-weight:700;color:var(--pri)}
+#adm{display:none}#err{color:#c0392b}
+</style>
+</head>
+<body>
+<main>
+<h1>🏍️ Sorteio de Vagas de Moto</h1>
+<p class="mut">Resultados oficiais, iguais para todos os moradores.</p>
+
+<h2>Próximo sorteio</h2>
+<div id="prox"><div class="card mut">Carregando…</div></div>
+
+<h2>Resultados anteriores</h2>
+<div id="hist"></div>
+
+<h2>Área do administrador</h2>
+<div class="card" id="login">
+  <div class="row"><input id="em" type="email" placeholder="E-mail"><input id="pw" type="password" placeholder="Senha"><button class="p" onclick="entrar()">Entrar</button></div>
+  <div id="err"></div>
+</div>
+
+<div id="adm">
+  <div class="row"><span class="mut" id="who"></span><button onclick="auth.signOut()">Sair</button></div>
+  <div class="card">
+    <b>Novo sorteio</b>
+    <div class="row"><input id="tit" placeholder="Título (ex: Sorteio Dezembro)" style="flex:1"></div>
+    <div class="row"><label>Data e hora <input id="dt" type="datetime-local"></label>
+      <label>Vagas <select id="vg"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+    <b class="mut">Apartamentos participantes</b>
+    <div id="aps"></div>
+    <div class="row"><button onclick="addAp()">+ Adicionar apartamento</button><button class="p" onclick="salvar()">Agendar sorteio</button></div>
+    <div class="mut">"Qtd" = quantas vagas o apartamento deseja (concorre com todos, vaga por vaga).</div>
+  </div>
+  <div id="gerir"></div>
+</div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ====== Configuração do Firebase (projeto votacao-village-sao-jose) ======
+const firebaseConfig = {
+  apiKey: "AIzaSyDw00fgwooq6h-uZAmCR1-UjPeOhgEHmJI",
+  authDomain: "votacao-village-sao-jose.firebaseapp.com",
+  projectId: "votacao-village-sao-jose",
+  storageBucket: "votacao-village-sao-jose.firebasestorage.app",
+  messagingSenderId: "81980707011",
+  appId: "1:81980707011:web:ee6425545eca3240091276",
+  measurementId: "G-G82XDYBPWH"
+};
+// =======================================================
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.firestore(), col = db.collection("sorteios");
+const $ = id => document.getElementById(id);
+let lista = [], admin = false;
+const fmt = ms => new Date(ms).toLocaleString("pt-BR",{dateStyle:"full",timeStyle:"short"});
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function entrar(){ $("err").textContent="";
+  auth.signInWithEmailAndPassword($("em").value,$("pw").value).catch(e=>$("err").textContent="Não foi possível entrar: "+e.message); }
+auth.onAuthStateChanged(u=>{ admin=!!u; $("login").style.display=u?"none":"block"; $("adm").style.display=u?"block":"none";
+  if(u)$("who").textContent="Logado como "+u.email; render(); });
+
+function addAp(apto="",qtd=1){
+  const d=document.createElement("div"); d.className="row";
+  d.innerHTML=`<input class="a" placeholder="Apto (ex: 101)" value="${esc(apto)}" style="width:140px">
+  <input class="q" type="number" min="1" max="4" value="${qtd}" style="width:70px" title="Qtd de vagas">
+  <button class="d" onclick="this.parentNode.remove()">✕</button>`;
+  $("aps").appendChild(d);
+}
+addAp();addAp();
+
+function salvar(){
+  const aptos=[...$("aps").children].map(r=>({apto:r.querySelector(".a").value.trim(),qtd:Math.max(1,+r.querySelector(".q").value||1)})).filter(a=>a.apto);
+  const ms=new Date($("dt").value).getTime(), vagas=+$("vg").value;
+  if(!$("tit").value.trim()||!ms||aptos.length<1) return alert("Preencha título, data/hora e ao menos 1 apartamento.");
+  if(new Set(aptos.map(a=>a.apto)).size!==aptos.length) return alert("Há apartamentos repetidos.");
+  col.add({titulo:$("tit").value.trim(),dataHora:ms,vagas,apartamentos:aptos,status:"agendado",criadoEm:Date.now()})
+    .then(()=>{$("tit").value="";$("aps").innerHTML="";addAp();addAp();}).catch(e=>alert(e.message));
+}
+
+function rnd(n){ const b=new Uint32Array(1), lim=Math.floor(4294967296/n)*n; let x;
+  do{crypto.getRandomValues(b);x=b[0]}while(x>=lim); return x%n; }
+
+async function sortear(id){
+  if(!confirm("Realizar o sorteio agora? O resultado será gravado e não poderá ser refeito.")) return;
+  const ref=col.doc(id);
+  try{ await db.runTransaction(async t=>{
+    const s=await t.get(ref), d=s.data();
+    if(d.status==="realizado") throw new Error("Este sorteio já foi realizado.");
+    if(Date.now()<d.dataHora) throw new Error("Ainda não chegou o horário do sorteio.");
+    const rem={}; d.apartamentos.forEach(a=>rem[a.apto]=a.qtd);
+    const res=[];
+    for(let v=1;v<=d.vagas;v++){
+      const pool=Object.keys(rem).filter(k=>rem[k]>0); if(!pool.length)break;
+      const w=pool[rnd(pool.length)]; rem[w]--; res.push({vaga:v,apto:w,concorrentes:pool.length});
+    }
+    t.update(ref,{status:"realizado",resultado:res,realizadoEm:Date.now()});
+  });}catch(e){alert(e.message)}
+}
+function excluir(id){ if(confirm("Excluir este sorteio?")) col.doc(id).delete(); }
+
+col.orderBy("dataHora","desc").onSnapshot(s=>{ lista=s.docs.map(d=>({id:d.id,...d.data()})); render(); },
+  e=>$("prox").innerHTML=`<div class="card">Erro ao carregar: ${esc(e.message)}</div>`);
+
+function cardRes(d){
+  const apt=d.apartamentos.map(a=>`${esc(a.apto)}${a.qtd>1?" ("+a.qtd+")":""}`).join(", ");
+  let h=`<div class="card"><b>${esc(d.titulo)}</b> <span class="badge ${d.status==="realizado"?"ok":""}">${d.status==="realizado"?"Realizado":"Agendado"}</span>
+  <div class="mut">${fmt(d.dataHora)} · ${d.vagas} vaga(s)</div><div class="mut">Participantes: ${apt}</div>`;
+  if(d.status==="realizado"){
+    h+=`<div style="margin-top:8px">`+(d.resultado.length?d.resultado.map(r=>`<div class="win"><span>Vaga ${r.vaga}</span><b>Apto ${esc(r.apto)}</b></div>`).join(""):"<i>Sem contemplados</i>")+`</div>
+    <div class="mut">Sorteado em ${fmt(d.realizadoEm)}</div>`;
+  }
+  if(admin){ const pode=d.status==="agendado"&&Date.now()>=d.dataHora;
+    h+=`<div class="row">${d.status==="agendado"?`<button class="p" ${pode?"":"disabled"} onclick="sortear('${d.id}')">🎲 Realizar sorteio</button>`:""}<button class="d" onclick="excluir('${d.id}')">Excluir</button></div>`; }
+  return h+"</div>";
+}
+
+function render(){
+  const ag=lista.filter(d=>d.status==="agendado").sort((a,b)=>a.dataHora-b.dataHora), feitos=lista.filter(d=>d.status==="realizado");
+  $("prox").innerHTML=ag.length?ag.map(d=>cardRes(d)+`<div class="mut" style="margin:-4px 0 12px 4px" data-t="${d.dataHora}"></div>`).join(""):'<div class="card mut">Nenhum sorteio agendado.</div>';
+  $("hist").innerHTML=feitos.length?feitos.map(cardRes).join(""):'<div class="card mut">Ainda não há resultados.</div>';
+  tick();
+}
+function tick(){ document.querySelectorAll("[data-t]").forEach(e=>{
+  const ms=e.dataset.t-Date.now();
+  if(ms<=0){e.textContent="⏳ Horário atingido — aguardando o administrador realizar o sorteio.";return}
+  const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
+  e.textContent=`Faltam ${d}d ${h}h ${m}min ${s}s`; }); }
+setInterval(tick,1000);
+</script>
+</body>
+</html>
