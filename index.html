@@ -31,9 +31,11 @@ input,select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--b
 footer{max-width:760px;margin:0 auto;padding:0 16px 24px;text-align:right;color:var(--mut);font-size:.85rem}
 footer b{color:var(--tx);font-weight:600}
 @media(max-width:480px){.cond{font-size:1.5rem}}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--bd);margin:12px 0 0}
-.tabs a{padding:10px 14px;text-decoration:none;color:var(--mut);font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs{display:flex;flex-wrap:nowrap;gap:0;border-bottom:1px solid var(--bd);margin:12px 0 0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:1 1 auto;text-align:center;white-space:nowrap;padding:10px 12px;text-decoration:none;color:var(--mut);font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabs a.on{color:var(--pri);border-bottom-color:var(--pri)}
+@media(max-width:480px){.tabs a{padding:10px 6px;font-size:.88rem}}
 section{display:none}section.on{display:block}
 a{color:var(--pri)}
 .regras ol{margin:0 0 10px;padding-left:20px}.regras li{margin:6px 0}
@@ -52,7 +54,7 @@ a{color:var(--pri)}
 
 <nav class="tabs" id="nav">
   <a href="#inicio" data-v="inicio">Início</a>
-  <a href="#resultados" data-v="resultados">Resultados anteriores</a>
+  <a href="#resultados" data-v="resultados">Resultados</a>
   <a href="#admin" data-v="admin">Administrador</a>
 </nav>
 
