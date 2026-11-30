@@ -31,6 +31,13 @@ input,select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--b
 footer{max-width:760px;margin:0 auto;padding:0 16px 24px;text-align:right;color:var(--mut);font-size:.85rem}
 footer b{color:var(--tx);font-weight:600}
 @media(max-width:480px){.cond{font-size:1.5rem}}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--bd);margin:12px 0 0}
+.tabs a{padding:10px 14px;text-decoration:none;color:var(--mut);font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--pri);border-bottom-color:var(--pri)}
+section{display:none}section.on{display:block}
+a{color:var(--pri)}
+.regras ol{margin:0 0 10px;padding-left:20px}.regras li{margin:6px 0}
+.rod{margin-top:10px}.rod>b{font-size:.9rem;color:var(--mut)}
 #adm{display:none}#err{color:#c0392b}
 </style>
 </head>
@@ -43,12 +50,39 @@ footer b{color:var(--tx);font-weight:600}
   <p class="mut">Resultados oficiais, iguais para todos os moradores.</p>
 </header>
 
-<h2>Próximo sorteio</h2>
-<div id="prox"><div class="card mut">Carregando…</div></div>
+<nav class="tabs" id="nav">
+  <a href="#inicio" data-v="inicio">Início</a>
+  <a href="#resultados" data-v="resultados">Resultados anteriores</a>
+  <a href="#admin" data-v="admin">Administrador</a>
+</nav>
 
-<h2>Resultados anteriores</h2>
-<div id="hist"></div>
+<section id="v-inicio">
+  <h2>Como funciona o sorteio</h2>
+  <div class="card regras">
+    <ol>
+      <li>Cada apartamento informa quantas vagas deseja. Pode pedir mais de uma.</li>
+      <li><b>1ª rodada:</b> todos os apartamentos concorrem a <b>uma</b> vaga. Quem ganha sai do sorteio dessa rodada.</li>
+      <li><b>2ª rodada (e seguintes):</b> só acontece se sobrarem vagas. Concorrem apenas os apartamentos que pediram mais vagas e ainda não receberam tudo o que pediram.</li>
+      <li>Nenhum apartamento recebe mais vagas do que pediu.</li>
+      <li>O sorteio é feito uma única vez, na data e hora marcadas. O resultado fica gravado e é igual para todos que acessam esta página.</li>
+    </ol>
+    <div class="mut">Exemplo: 2 vagas, os aptos A e B pedem 1 vaga cada e o apto C pede 2. Na 1ª rodada os três concorrem e dois ganham uma vaga. Como as vagas acabaram, não há 2ª rodada.</div>
+  </div>
 
+  <h2>Próximo sorteio</h2>
+  <div id="prox"><div class="card mut">Carregando…</div></div>
+
+  <h2>Último resultado</h2>
+  <div id="ult"></div>
+  <p><a href="#resultados">Ver todos os resultados anteriores</a></p>
+</section>
+
+<section id="v-resultados">
+  <h2>Resultados anteriores</h2>
+  <div id="hist"></div>
+</section>
+
+<section id="v-admin">
 <h2>Área do administrador</h2>
 <div class="card" id="login">
   <div class="row"><input id="em" type="email" placeholder="E-mail"><input id="pw" type="password" placeholder="Senha"><button class="p" onclick="entrar()">Entrar</button></div>
@@ -69,6 +103,7 @@ footer b{color:var(--tx);font-weight:600}
   </div>
   <div id="gerir"></div>
 </div>
+</section>
 </main>
 <footer>Desenvolvido por: <b>Gabriel Barcellos</b></footer>
 
@@ -146,25 +181,35 @@ function excluir(id){ if(confirm("Excluir este sorteio?")) col.doc(id).delete();
 col.orderBy("dataHora","desc").onSnapshot(s=>{ lista=s.docs.map(d=>({id:d.id,...d.data()})); render(); },
   e=>$("prox").innerHTML=`<div class="card">Erro ao carregar: ${esc(e.message)}</div>`);
 
-function cardRes(d){
-  const apt=d.apartamentos.map(a=>`${esc(a.apto)}${a.qtd>1?" ("+a.qtd+")":""}`).join(", ");
+function cardRes(d,gest){
+  const apt=d.apartamentos.map(a=>`${esc(a.apto)}${a.qtd>1?" (pediu "+a.qtd+")":""}`).join(", ");
   let h=`<div class="card"><b>${esc(d.titulo)}</b> <span class="badge ${d.status==="realizado"?"ok":""}">${d.status==="realizado"?"Realizado":"Agendado"}</span>
   <div class="mut">${fmt(d.dataHora)} · ${d.vagas} vaga(s)</div><div class="mut">Participantes: ${apt}</div>`;
   if(d.status==="realizado"){
-    h+=`<div style="margin-top:8px">`+(d.resultado.length?d.resultado.map(r=>`<div class="win"><span>Vaga ${r.vaga}${r.rodada>1?` <span class="mut">(${r.rodada}ª rodada)</span>`:""}</span><b>Apto ${esc(r.apto)}</b></div>`).join(""):"<i>Sem contemplados</i>")+`</div>
-    <div class="mut">Sorteado em ${fmt(d.realizadoEm)}</div>`;
+    const por={}; d.resultado.forEach(r=>{(por[r.rodada||1]=por[r.rodada||1]||[]).push(r)});
+    h+=Object.keys(por).length?Object.keys(por).map(n=>`<div class="rod"><b>${n}ª rodada</b>`+por[n].map(r=>`<div class="win"><span>Vaga ${r.vaga}</span><b>Apto ${esc(r.apto)}</b></div>`).join("")+`</div>`).join(""):"<div class='rod'><i>Sem contemplados</i></div>";
+    h+=`<div class="mut" style="margin-top:8px">Sorteado em ${fmt(d.realizadoEm)}</div>`;
   }
-  if(admin){ const pode=d.status==="agendado"&&Date.now()>=d.dataHora;
+  if(gest&&admin){ const pode=d.status==="agendado"&&Date.now()>=d.dataHora;
     h+=`<div class="row">${d.status==="agendado"?`<button class="p" ${pode?"":"disabled"} onclick="sortear('${d.id}')">🎲 Realizar sorteio</button>`:""}<button class="d" onclick="excluir('${d.id}')">Excluir</button></div>`; }
   return h+"</div>";
 }
 
 function render(){
-  const ag=lista.filter(d=>d.status==="agendado").sort((a,b)=>a.dataHora-b.dataHora), feitos=lista.filter(d=>d.status==="realizado");
+  const ag=lista.filter(d=>d.status==="agendado").sort((a,b)=>a.dataHora-b.dataHora),
+        feitos=lista.filter(d=>d.status==="realizado").sort((a,b)=>b.realizadoEm-a.realizadoEm);
   $("prox").innerHTML=ag.length?ag.map(d=>cardRes(d)+`<div class="mut" style="margin:-4px 0 12px 4px" data-t="${d.dataHora}"></div>`).join(""):'<div class="card mut">Nenhum sorteio agendado.</div>';
-  $("hist").innerHTML=feitos.length?feitos.map(cardRes).join(""):'<div class="card mut">Ainda não há resultados.</div>';
+  $("ult").innerHTML=feitos.length?cardRes(feitos[0]):'<div class="card mut">Ainda não há resultados.</div>';
+  $("hist").innerHTML=feitos.length?feitos.map(d=>cardRes(d)).join(""):'<div class="card mut">Ainda não há resultados.</div>';
+  $("gerir").innerHTML=admin?lista.map(d=>cardRes(d,true)).join(""):"";
   tick();
 }
+function rota(){
+  let v=location.hash.slice(1); if(!["inicio","resultados","admin"].includes(v)) v="inicio";
+  ["inicio","resultados","admin"].forEach(k=>{$("v-"+k).classList.toggle("on",k===v)});
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+}
+addEventListener("hashchange",rota); rota();
 function tick(){ document.querySelectorAll("[data-t]").forEach(e=>{
   const ms=e.dataset.t-Date.now();
   if(ms<=0){e.textContent="⏳ Horário atingido — aguardando o administrador realizar o sorteio.";return}
