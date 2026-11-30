@@ -65,7 +65,7 @@ footer b{color:var(--tx);font-weight:600}
     <b class="mut">Apartamentos participantes</b>
     <div id="aps"></div>
     <div class="row"><button onclick="addAp()">+ Adicionar apartamento</button><button class="p" onclick="salvar()">Agendar sorteio</button></div>
-    <div class="mut">"Qtd" = quantas vagas o apartamento deseja (concorre com todos, vaga por vaga).</div>
+    <div class="mut">"Qtd" = quantas vagas o apartamento deseja. O sorteio é em rodadas: na 1ª, cada apartamento concorre a 1 vaga; só se sobrarem vagas, quem pediu mais entra na 2ª rodada, e assim por diante.</div>
   </div>
   <div id="gerir"></div>
 </div>
@@ -128,10 +128,15 @@ async function sortear(id){
     if(d.status==="realizado") throw new Error("Este sorteio já foi realizado.");
     if(Date.now()<d.dataHora) throw new Error("Ainda não chegou o horário do sorteio.");
     const rem={}; d.apartamentos.forEach(a=>rem[a.apto]=a.qtd);
-    const res=[];
-    for(let v=1;v<=d.vagas;v++){
-      const pool=Object.keys(rem).filter(k=>rem[k]>0); if(!pool.length)break;
-      const w=pool[rnd(pool.length)]; rem[w]--; res.push({vaga:v,apto:w,concorrentes:pool.length});
+    const res=[]; let rod=1, v=1;
+    while(v<=d.vagas){
+      let pool=Object.keys(rem).filter(k=>rem[k]>0); if(!pool.length)break;
+      // Em cada rodada, cada apartamento ganha no máximo 1 vaga
+      while(pool.length && v<=d.vagas){
+        const i=rnd(pool.length), w=pool.splice(i,1)[0]; rem[w]--;
+        res.push({vaga:v,apto:w,rodada:rod}); v++;
+      }
+      rod++;
     }
     t.update(ref,{status:"realizado",resultado:res,realizadoEm:Date.now()});
   });}catch(e){alert(e.message)}
@@ -146,7 +151,7 @@ function cardRes(d){
   let h=`<div class="card"><b>${esc(d.titulo)}</b> <span class="badge ${d.status==="realizado"?"ok":""}">${d.status==="realizado"?"Realizado":"Agendado"}</span>
   <div class="mut">${fmt(d.dataHora)} · ${d.vagas} vaga(s)</div><div class="mut">Participantes: ${apt}</div>`;
   if(d.status==="realizado"){
-    h+=`<div style="margin-top:8px">`+(d.resultado.length?d.resultado.map(r=>`<div class="win"><span>Vaga ${r.vaga}</span><b>Apto ${esc(r.apto)}</b></div>`).join(""):"<i>Sem contemplados</i>")+`</div>
+    h+=`<div style="margin-top:8px">`+(d.resultado.length?d.resultado.map(r=>`<div class="win"><span>Vaga ${r.vaga}${r.rodada>1?` <span class="mut">(${r.rodada}ª rodada)</span>`:""}</span><b>Apto ${esc(r.apto)}</b></div>`).join(""):"<i>Sem contemplados</i>")+`</div>
     <div class="mut">Sorteado em ${fmt(d.realizadoEm)}</div>`;
   }
   if(admin){ const pode=d.status==="agendado"&&Date.now()>=d.dataHora;
